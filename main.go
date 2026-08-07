@@ -30,6 +30,7 @@ func main() {
 	timeout := flag.Duration("timeout", 15*time.Second, "per-request timeout")
 	verbose := flag.Bool("v", false, "log every URL as it is checked, to stderr")
 	checkExternal := flag.Bool("check-external", false, "also check the status of links outside the base URL's path (never crawled)")
+	summary := flag.Bool("summary", true, "print a summary of the results (default true)")
 	flag.Parse()
 
 	if flag.NArg() != 1 {
@@ -75,7 +76,9 @@ func main() {
 		}
 	}
 
-	fmt.Printf("\nChecked %d URL(s), found %d broken link(s).\n", len(results), broken)
+	if *summary {
+		fmt.Printf("\nChecked %d URL(s), found %d broken link(s).\n", len(results), broken)
+	}
 
 	if broken > 0 {
 		os.Exit(1)

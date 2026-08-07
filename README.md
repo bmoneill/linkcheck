@@ -10,10 +10,9 @@
 
 - [Features](#features)
 - [Usage](#usage)
+  - [Flags](#flags)
+  - [Alerts](#alerts)
 - [Installation](#installation)
-- [Keybindings](#keybindings)
-- [Configuration](#configuration)
-- [Screenshots](#screenshots)
 - [Bugs](#bugs)
 - [License](#license)
 
@@ -27,14 +26,37 @@
 linkcheck [flags] <url>
 ```
 
+### Flags
+
 - `-check-external`: Check status of external links (never crawled)
 - `-concurrency int`: Number of concurrent requests (default 10)
 - `-timeout duration`: Timeout for requests (default 5s)
 - `-v`: Log every URL to `stderr` as it is checked
+- `-no-summary`: Do not print a summary of dead links at the end of the run
+  (default false)
 
 By default, linkcheck will check any URL's that are on the same domain as the
 URL parameter. If you want to check external links, use the `-check-external` flag.
 Any `4xx` or `5xx` status codes will be reported as dead links.
+
+### Alerts
+
+linkcheck can be run using a cronjob to alert you via email when a dead link is
+found. You can then pipe the output to a file and use a tool like `sendmail` to
+send an email when a dead link is found. For example:
+
+```shell
+#!/bin/sh
+# /usr/local/bin/linkcheck-cron.sh
+
+result="$(linkcheck -summary false -check-external https://example.com)"
+
+[ ! -z "$result" ] && echo "$result" | sendmail
+```
+
+```cron
+0 * * * * /usr/local/bin/linkcheck-cron.sh
+```
 
 ## Installation
 
