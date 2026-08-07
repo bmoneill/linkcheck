@@ -1,9 +1,6 @@
 <div align="center">
     <h1><b>linkcheck</b></h1>
-    <h4>A dead link crawler for websites</h4>
-    <a href="https://github.com/bmoneill/linkcheck/actions/workflows/go.yml">
-      <img src="https://github.com/bmoneill/linkcheck/actions/workflows/go.yml/badge.svg?branch=main" alt="CI Status" />
-    </a>
+    <h4>A dead link crawler</h4>
 </div>
 
 ## Table of Contents
