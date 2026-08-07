@@ -153,14 +153,23 @@ func (c *Crawler) processPage(t task) {
 		fmt.Fprintf(os.Stderr, "crawling %s\n", t.url)
 	}
 
-	status, contentType, body, err := c.getWithBody(t.url)
+	status, contentType, body, finalURL, err := c.getWithBody(t.url)
 	c.record(LinkResult{URL: t.url.String(), FoundOn: t.foundOn, Status: status, Err: err})
 
 	if err != nil || status >= 400 || !isHTML(contentType, body) {
 		return
 	}
 
-	for _, link := range extractLinks(body, t.url) {
+	// Resolve relative links against the final URL (after any redirects),
+	// since that's the actual document base the server returned the body
+	// for. Otherwise a redirect from e.g. "/test" to "/test/" would cause
+	// relative links like "test2" to resolve to "/test2" instead of the
+	// intended "/test/test2".
+	if finalURL == nil {
+		finalURL = t.url
+	}
+
+	for _, link := range extractLinks(body, finalURL) {
 		c.tryEnqueue(link, t.url.String())
 	}
 }
@@ -181,26 +190,27 @@ func (c *Crawler) record(r LinkResult) {
 }
 
 // getWithBody issues a GET request and returns the status, content type,
-// and (capped) response body.
-func (c *Crawler) getWithBody(u *url.URL) (status int, contentType string, body []byte, err error) {
+// (capped) response body, and the final URL of the response (which may
+// differ from u if the request was redirected).
+func (c *Crawler) getWithBody(u *url.URL) (status int, contentType string, body []byte, finalURL *url.URL, err error) {
 	req, err := http.NewRequest(http.MethodGet, u.String(), nil)
 	if err != nil {
-		return 0, "", nil, err
+		return 0, "", nil, nil, err
 	}
 	req.Header.Set("User-Agent", userAgent)
 
 	resp, err := c.client.Do(req)
 	if err != nil {
-		return 0, "", nil, err
+		return 0, "", nil, nil, err
 	}
 	defer resp.Body.Close()
 
 	b, err := io.ReadAll(io.LimitReader(resp.Body, maxBodySize))
 	if err != nil {
-		return resp.StatusCode, resp.Header.Get("Content-Type"), nil, err
+		return resp.StatusCode, resp.Header.Get("Content-Type"), nil, resp.Request.URL, err
 	}
 
-	return resp.StatusCode, resp.Header.Get("Content-Type"), b, nil
+	return resp.StatusCode, resp.Header.Get("Content-Type"), b, resp.Request.URL, nil
 }
 
 // checkStatus checks a URL's status without needing its body, preferring

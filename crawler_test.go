@@ -121,6 +121,47 @@ func TestCrawlerFullSiteFindsBrokenLinks(t *testing.T) {
 	}
 }
 
+func TestCrawlerResolvesRelativeLinksAgainstFinalURLAfterRedirect(t *testing.T) {
+	mux := http.NewServeMux()
+
+	// /test redirects to /test/, whose body contains a relative link that
+	// should resolve against /test/ (the final URL), not /test.
+	mux.HandleFunc("/test", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/test/", http.StatusMovedPermanently)
+	})
+	mux.HandleFunc("/test/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		w.Write([]byte(`<html><body><a href="test2">relative link</a></body></html>`))
+	})
+	mux.HandleFunc("/test/test2", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		w.Write([]byte(`<html><body>ok</body></html>`))
+	})
+
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	base, err := url.Parse(srv.URL + "/test")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	c := NewCrawler(base, Options{Concurrency: 4})
+	results := c.Run()
+
+	visited := map[string]int{}
+	for _, r := range results {
+		visited[strings.TrimPrefix(r.URL, srv.URL)] = r.Status
+	}
+
+	if _, ok := visited["/test/test2"]; !ok {
+		t.Errorf("expected /test/test2 to be checked (relative link resolved against final URL after redirect), but it wasn't; visited=%v", visited)
+	}
+	if _, ok := visited["/test2"]; ok {
+		t.Errorf("did not expect /test2 to be checked; relative link should resolve against the redirected URL, not the original request URL")
+	}
+}
+
 func TestExtractLinksResolvesRelativeURLs(t *testing.T) {
 	page, _ := url.Parse("https://example.com/test/")
 	body := []byte(`
