@@ -32,8 +32,7 @@ linkcheck [flags] <url>
 - `-concurrency int`: Number of concurrent requests (default 10)
 - `-timeout duration`: Timeout for requests (default 5s)
 - `-v`: Log every URL to `stderr` as it is checked
-- `-no-summary`: Do not print a summary of dead links at the end of the run
-  (default false)
+- `-summary`: Print a summary of dead links at the end of the run (default true)
 
 By default, linkcheck will check any URL's that are on the same domain as the
 URL parameter. If you want to check external links, use the `-check-external` flag.
@@ -49,6 +48,7 @@ send an email when a dead link is found. For example:
 #!/bin/sh
 # /usr/local/bin/linkcheck-cron.sh
 
+# will be empty if no dead links are found
 result="$(linkcheck -summary false -check-external https://example.com)"
 
 [ ! -z "$result" ] && echo "$result" | sendmail
