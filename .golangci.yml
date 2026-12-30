@@ -1,0 +1,17 @@
+version: "2"
+
+linters:
+  settings:
+    errcheck:
+      exclude-functions:
+        # Draining a response body and writing from test handlers are
+        # best-effort; there is nothing useful to do with the error.
+        - io.Copy
+        - (net/http.ResponseWriter).Write
+  exclusions:
+    presets:
+      - std-error-handling # unchecked Close, Flush, print and similar
+
+formatters:
+  enable:
+    - gofmt
