@@ -1,6 +1,7 @@
 <div align="center">
     <h1><b>linkcheck</b></h1>
     <h4>A dead link crawler</h4>
+    <a href="https://coveralls.io/github/bmoneill/linkcheck?branch=main"><img src="https://coveralls.io/repos/github/bmoneill/linkcheck/badge.svg?branch=main" alt="Coverage Status"></a>
 </div>
 
 ## Table of Contents
