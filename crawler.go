@@ -98,6 +98,8 @@ func (c *Crawler) Run() []LinkResult {
 		go c.worker()
 	}
 
+	// Mark the start URL as checked so links back to it don't fetch it again.
+	c.checked[canonicalKey(c.base)] = true
 	c.enqueue(task{kind: kindPage, url: c.base})
 
 	c.wg.Wait()

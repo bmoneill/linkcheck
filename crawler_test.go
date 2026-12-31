@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -159,6 +160,36 @@ func TestCrawlerResolvesRelativeLinksAgainstFinalURLAfterRedirect(t *testing.T) 
 	}
 	if _, ok := visited["/test2"]; ok {
 		t.Errorf("did not expect /test2 to be checked; relative link should resolve against the redirected URL, not the original request URL")
+	}
+}
+
+func TestCrawlerFetchesStartPageOnce(t *testing.T) {
+	var startHits atomic.Int32
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			startHits.Add(1)
+		}
+		w.Header().Set("Content-Type", "text/html")
+		w.Write([]byte(`<html><body><a href="/">self</a><a href="/a">a</a></body></html>`))
+	})
+
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	base, err := url.Parse(srv.URL + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	results := NewCrawler(base, Options{Concurrency: 4}).Run()
+
+	if got := startHits.Load(); got != 1 {
+		t.Errorf("start page fetched %d times, want 1", got)
+	}
+	if len(results) != 2 {
+		t.Errorf("got %d results, want 2: %v", len(results), results)
 	}
 }
 

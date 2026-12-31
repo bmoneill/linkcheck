@@ -86,9 +86,9 @@ a machine that was not otherwise idle.
 
 With no delay the difference is mostly each tool's own overhead. With a 20ms
 delay, waiting on the server accounts for at least 2s of either time. The tools
-also behave differently on the wire: linkcheck made 1,014 requests (it fetches
-the start page twice) over roughly 400–500 connections, while muffet made 1,013
-requests, each on a new connection. Real sites add network latency and TLS, so
+also behave differently on the wire: both made 1,013 requests, linkcheck over
+roughly 300–500 connections and muffet on a new connection for each request.
+Real sites add network latency and TLS, so
 do not expect these ratios there.
 
 To reproduce (needs Go and curl; downloads muffet on the first run):
